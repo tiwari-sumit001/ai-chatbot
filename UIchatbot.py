@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+import os
 import streamlit as st
 from langchain_mistralai import ChatMistralAI
 from langchain_core.messages import (
@@ -55,15 +56,23 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="subtitle">Choose AI personality and start chatting | Type 0 to stop</div>',
+    '<div class="subtitle">Choose AI personality and start chatting</div>',
     unsafe_allow_html=True
 )
+
+# ---------------- API KEY ----------------
+
+try:
+    api_key = st.secrets["MISTRAL_API_KEY"]
+except:
+    api_key = os.getenv("MISTRAL_API_KEY")
 
 # ---------------- MODEL ----------------
 
 model = ChatMistralAI(
-    model="mistral-small-2506",
-    temperature=0.9
+    model="mistral-small-latest",
+    temperature=0.9,
+    api_key=api_key
 )
 
 # ---------------- MOOD CHOICE ----------------
@@ -94,9 +103,9 @@ else:
     You explain everything sadly.
     """
 
-# ------ RESET BUTTON ----------
+# ---------------- RESET BUTTON ----------------
 
-col1, col2 = st.columns([1,4])
+col1, col2 = st.columns([1, 4])
 
 with col1:
     if st.button("🔄 Reset Chat"):
@@ -105,18 +114,14 @@ with col1:
         ]
         st.rerun()
 
-# --- CHAT HISTORY ------
+# ---------------- CHAT HISTORY ----------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
         SystemMessage(content=mode)
     ]
 
-# Mode change hone par reset system prompt
-
 st.session_state.messages[0] = SystemMessage(content=mode)
-
-# Show previous messages
 
 for msg in st.session_state.messages:
 
@@ -128,7 +133,7 @@ for msg in st.session_state.messages:
         with st.chat_message("assistant"):
             st.write(msg.content)
 
-# -----CHAT INPUT --------
+# ---------------- CHAT INPUT ----------------
 
 prompt = st.chat_input("Say something...")
 
@@ -141,13 +146,17 @@ if prompt:
     with st.chat_message("user"):
         st.write(prompt)
 
-    response = model.invoke(
-        st.session_state.messages
-    )
+    try:
+        response = model.invoke(
+            st.session_state.messages
+        )
 
-    st.session_state.messages.append(
-        AIMessage(content=response.content)
-    )
+        st.session_state.messages.append(
+            AIMessage(content=response.content)
+        )
 
-    with st.chat_message("assistant"):
-        st.write(response.content)
+        with st.chat_message("assistant"):
+            st.write(response.content)
+
+    except Exception as e:
+        st.error(f"Error: {e}")
